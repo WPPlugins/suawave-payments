@@ -1,0 +1,94 @@
+=== Suawave Payments ===
+Contributors: suawave
+Tags: crypto, stablecoin, payments, woocommerce, usdt
+Requires at least: 6.0
+Tested up to: 7.1
+Requires PHP: 8.3
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Accept stablecoin payments such as USDT in WooCommerce. An order is paid only after a signed callback verifies.
+
+== Description ==
+
+Suawave Payments adds a stablecoin payment method to WooCommerce and a small invoice API for plain WordPress. At checkout the plugin asks the Suawave API for a deposit address and shows the exact amount, the address and a QR code.
+
+The order is marked paid only when the API sends a callback whose RSA signature verifies. A pending callback never pays an order.
+
+The payout address is your own wallet. Every deposit is forwarded there.
+
+Features:
+
+* Shows the deposit address, the amount, the network, the minimum deposit and a QR code on the thank-you page and in the order email.
+* Verifies every callback with the API public key (RSA-SHA256) before reading it.
+* Ignores repeated deliveries of the same callback.
+* Keeps the order on hold after a partial payment and adds a later deposit to the running total.
+* Calculates amounts as exact decimal strings, never as floating point numbers.
+* Works with WooCommerce 8 or newer and declares compatibility with HPOS (custom order tables).
+* Has no bundled third-party code and no runtime dependencies.
+
+= External services ==
+
+This plugin relies on the Suawave payment gateway API, a third-party service operated by Suawave (https://suawave.com). The plugin cannot take payments without it. It needs no account and no API key.
+
+What the service is used for: it gives each order a deposit address, reports the minimum deposit, converts the order total to the asset amount when the "convert" price mode is on, draws the payment QR code, forwards every confirmed deposit to your payout address and calls your site back with the deposit status.
+
+Which servers the plugin contacts:
+
+* The live API at the "Gateway API base URL" you configure, by default `https://api.suawave.com`.
+* The test environment `https://testapi.suawave.com` (mock chains, no real money), only while "Test mode" is on. In test mode the live API is not contacted.
+
+What data is sent and when:
+
+* When an order is placed: the payout address you configured, the asset and chain (for example `trc20/usdt`) and a callback URL of your site that contains the order number and a random nonce. The service answers with the deposit address and the minimum deposit.
+* When the payment instructions are shown (thank-you page, order e-mail): the deposit address and the amount, to draw the QR code.
+* When an order is placed with the "convert" price mode: the order total and the store currency, to get the asset amount.
+* No customer name, e-mail address, phone number or postal address is ever sent. Like any HTTP request, each call reveals your server's IP address to the service.
+* The service sends deposit status callbacks to your site's callback URL. The plugin accepts a callback only when its RSA signature verifies with the public key you configured.
+
+Service provider: Suawave, https://suawave.com
+Terms of Service: https://suawave.com/terms
+Privacy Policy: https://suawave.com/privacy
+Documentation: https://suawave.com/docs
+
+== Installation ==
+
+1. Upload the plugin through Plugins, Add New, Upload Plugin, or copy the `suawave-payments` folder to `/wp-content/plugins/`.
+2. Activate the plugin.
+3. Open WooCommerce, Settings, Payments, Suawave payment.
+4. Enter the gateway API base URL, the asset and chain (for example `trc20/usdt`), your payout address and the gateway public key.
+5. Make sure your site is reachable by the gateway over HTTPS.
+6. Optional: tick "Test mode" and paste the test callback public key to try the checkout on the test environment first. Turn test mode off before taking real payments.
+
+== Frequently Asked Questions ==
+
+= Do I need an account or an API key? =
+
+No. The plugin uses the public Suawave API, which needs no registration and no key.
+
+= Where do I get the callback public key? =
+
+Run `curl https://api.suawave.com/pubkey/` once and paste the `pubkey` value in the settings, turning `\n` into real line breaks.
+
+= Can a customer pay less than the order total? =
+
+A smaller confirmed deposit leaves the order on hold with a note. A later deposit is added to the running total, and the order is paid when the total reaches the order amount.
+
+= Does it work without WooCommerce? =
+
+Yes. The functions `suawave_create_invoice()` and `suawave_invoice_is_paid()` create an invoice and read its state from any plugin or theme.
+
+= Why does the callback have no nonce? =
+
+The callback is a signed server-to-server request from the API, not a form of a logged-in user. The RSA signature in the `x-ca-signature` header authenticates it instead.
+
+== Changelog ==
+
+= 1.0.0 =
+* First release.
+
+== Upgrade Notice ==
+
+= 1.0.0 =
+First release.
